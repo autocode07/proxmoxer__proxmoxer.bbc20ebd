@@ -303,6 +303,8 @@ class Backend(object):
 
             self.auth = ProxmoxHTTPApiTokenAuth(user, token_name, token_value, service=service)
         elif password is not None:
+            config_failure("No valid authentication credentials were supplied")
+        else:
             if "password" not in SERVICES[service]["supported_https_auths"]:
                 config_failure("{} does not support password authentication", service)
 
@@ -315,8 +317,6 @@ class Backend(object):
                 timeout=timeout,
                 service=service,
             )
-        else:
-            config_failure("No valid authentication credentials were supplied")
 
     def get_session(self):
         session = ProxmoxHttpSession()
