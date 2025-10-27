@@ -16,5 +16,8 @@ class LocalSession(CommandBaseSession):
 
 
 class Backend(CommandBaseBackend):
+
     def __init__(self, *args, **kwargs):
-        self.session = LocalSession(*args, **kwargs)
+        """TODO: Implement this function"""
+        super().__init__(*args, **kwargs)
+        self.session_class = LocalSession
