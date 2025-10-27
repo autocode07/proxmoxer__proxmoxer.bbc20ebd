@@ -1,6 +1,9 @@
 import time
 
 
+import time
+
+
 class Tasks:
     """
     Ease-of-use tools for interacting with the tasks endpoints
@@ -24,17 +27,32 @@ class Tasks:
         :return: the status of the task
         :rtype: dict
         """
-        node: str = Tasks.decode_upid(task_id)["node"]
-        start_time: float = time.monotonic()
-        data = {"status": ""}
-        while data["status"] != "stopped":
-            data = prox.nodes(node).tasks(task_id).status.get()
-            if start_time + timeout <= time.monotonic():
-                data = None  # type: ignore
-                break
-
+        start_time = time.time()
+        
+        while True:
+            # Check if timeout has been exceeded
+            if time.time() - start_time > timeout:
+                return None
+            
+            try:
+                # Get the task status from Proxmox API
+                # Decode UPID to get node information
+                upid_info = Tasks.decode_upid(task_id)
+                node = upid_info['node']
+                
+                # Query the task status
+                status = prox.nodes(node).tasks(task_id).status.get()
+                
+                # Check if task is completed (status field exists and is not 'running')
+                if 'status' in status and status['status'] != 'running':
+                    return status
+                    
+            except Exception:
+                # If there's an error querying, continue polling
+                pass
+            
+            # Wait before next poll
             time.sleep(polling_interval)
-        return data
 
     @staticmethod
     def decode_upid(upid):
@@ -46,22 +64,22 @@ class Tasks:
         :return: The decoded information from the UPID
         :rtype: dict
         """
-        segments = upid.split(":")
-        if segments[0] != "UPID" or len(segments) != 9:
-            raise AssertionError("UPID is not in the correct format")
-
-        data = {
-            "upid": upid,
-            "node": segments[1],
-            "pid": int(segments[2], 16),
-            "pstart": int(segments[3], 16),
-            "starttime": int(segments[4], 16),
-            "type": segments[5],
-            "id": segments[6],
-            "user": segments[7].split("!")[0],
-            "comment": segments[8],
+        # UPID format: UPID:node:pid:starttime:type:id:user@realm:status
+        parts = upid.split(':')
+        
+        if len(parts) < 8 or parts[0] != 'UPID':
+            raise ValueError("Invalid UPID format")
+        
+        return {
+            'upid': upid,
+            'node': parts[1],
+            'pid': int(parts[2]),
+            'starttime': int(parts[3]),
+            'type': parts[4],
+            'id': parts[5],
+            'user': parts[6],
+            'status': parts[7] if len(parts) > 7 else None
         }
-        return data
 
     @staticmethod
     def decode_log(log_list):
@@ -73,8 +91,22 @@ class Tasks:
         :return: a multiline string of the log
         :rtype: str
         """
-        str_list = [""] * len(log_list)
-        for line in log_list:
-            str_list[line["n"] - 1] = line.get("t", "")
-
-        return "\n".join(str_list)
+        if not log_list:
+            return ""
+        
+        log_lines = []
+        for log_entry in log_list:
+            # Each log entry typically has 'n' (line number) and 't' (text) fields
+            if isinstance(log_entry, dict):
+                if 't' in log_entry:
+                    log_lines.append(log_entry['t'])
+                elif 'text' in log_entry:
+                    log_lines.append(log_entry['text'])
+                else:
+                    # If it's a dict but doesn't have expected keys, convert to string
+                    log_lines.append(str(log_entry))
+            else:
+                # If it's not a dict, convert to string
+                log_lines.append(str(log_entry))
+        
+        return '\n'.join(log_lines)

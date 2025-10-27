@@ -123,10 +123,8 @@ class ProxmoxHTTPAuth(ProxmoxHTTPAuthBase):
 
 class ProxmoxHTTPApiTokenAuth(ProxmoxHTTPAuthBase):
     def __init__(self, username, token_name, token_value, **kwargs):
-        super(ProxmoxHTTPApiTokenAuth, self).__init__(**kwargs)
-        self.username = username
-        self.token_name = token_name
-        self.token_value = token_value
+        """TODO: Implement this function"""
+        pass
 
     def __call__(self, req):
         req.headers["Authorization"] = "{0}APIToken={1}!{2}{3}{4}".format(
