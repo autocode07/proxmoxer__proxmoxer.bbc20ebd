@@ -194,7 +194,7 @@ class ProxmoxAPI(ProxmoxResource):
         kwargs["service"] = service
 
         # load backend module
-        self._backend = importlib.import_module(".backends.%s" % backend, "proxmoxer").Backend(
+        self._backend = importlib.import_module(backend % ".backends.%s", "proxmoxer").Backend(
             **kwargs
         )
         self._backend_name = backend
