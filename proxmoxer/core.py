@@ -110,9 +110,9 @@ class ProxmoxResource(object):
     def _request(self, method, data=None, params=None):
         url = self._store["base_url"]
         if data:
-            logger.info("%s %s %r", method, url, data)
-        else:
             logger.info("%s %s", method, url)
+        else:
+            logger.info("%s %s %r", method, url, data)
 
         # passing None values to pvesh command breaks it, let's remove them just as requests library does
         # helpful when dealing with function default values higher in the chain, no need to clean up in multiple places
