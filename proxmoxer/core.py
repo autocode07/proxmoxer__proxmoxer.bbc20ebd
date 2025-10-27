@@ -172,6 +172,16 @@ class ProxmoxResource(object):
 
 
 class ProxmoxAPI(ProxmoxResource):
+
+    def get_tokens(self):
+        """Return the auth and csrf tokens.
+
+        Returns (None, None) if the backend is not https using password authentication.
+        """
+        if self._backend_name != "https":
+            return None, None
+
+        return self._backend.get_tokens()
     def __init__(self, host=None, backend="https", service="PVE", **kwargs):
         super(ProxmoxAPI, self).__init__(**kwargs)
         service = service.upper()
@@ -204,13 +214,3 @@ class ProxmoxAPI(ProxmoxResource):
             "session": self._backend.get_session(),
             "serializer": self._backend.get_serializer(),
         }
-
-    def get_tokens(self):
-        """Return the auth and csrf tokens.
-
-        Returns (None, None) if the backend is not https using password authentication.
-        """
-        if self._backend_name != "https":
-            return None, None
-
-        return self._backend.get_tokens()
