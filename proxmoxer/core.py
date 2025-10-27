@@ -114,14 +114,6 @@ class ProxmoxResource(object):
         else:
             logger.info("%s %s", method, url)
 
-        # passing None values to pvesh command breaks it, let's remove them just as requests library does
-        # helpful when dealing with function default values higher in the chain, no need to clean up in multiple places
-        if params:
-            # remove keys that are set to None
-            params_none_keys = [k for (k, v) in params.items() if v is None]
-            for key in params_none_keys:
-                del params[key]
-
         if data:
             # remove keys that are set to None
             data_none_keys = [k for (k, v) in data.items() if v is None]
@@ -130,27 +122,6 @@ class ProxmoxResource(object):
 
         resp = self._store["session"].request(method, url, data=data, params=params)
         logger.debug("Status code: %s, output: %s", resp.status_code, resp.content)
-
-        if resp.status_code >= 400:
-            if hasattr(resp, "reason"):
-                raise ResourceException(
-                    resp.status_code,
-                    httplib.responses.get(
-                        resp.status_code, ANYEVENT_HTTP_STATUS_CODES.get(resp.status_code)
-                    ),
-                    resp.reason,
-                    errors=(self._store["serializer"].loads_errors(resp)),
-                )
-            else:
-                raise ResourceException(
-                    resp.status_code,
-                    httplib.responses.get(
-                        resp.status_code, ANYEVENT_HTTP_STATUS_CODES.get(resp.status_code)
-                    ),
-                    resp.text,
-                )
-        elif 200 <= resp.status_code <= 299:
-            return self._store["serializer"].loads(resp)
 
     def get(self, *args, **params):
         return self(args)._request("GET", params=params)
